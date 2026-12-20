@@ -1,0 +1,138 @@
+{
+  "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL PUBLICATION",
+  "provider": "PubMed",
+  "record": {
+    "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL PUBLICATION",
+    "pmid": "99999001",
+    "pmcid": "PMC9999901",
+    "doi": "https://doi.org/10.9999/nira-offline-fixture-001",
+    "title": "[OFFLINE TEST FIXTURE] Synthetic skin barrier publication identity validation",
+    "authors": [
+      {
+        "name": "Offline Fixture Author",
+        "foreName": "Offline Fixture",
+        "lastName": "Author",
+        "affiliations": ["Synthetic Test Institution"]
+      },
+      {
+        "name": "Synthetic Pipeline Researcher",
+        "foreName": "Synthetic Pipeline",
+        "lastName": "Researcher",
+        "affiliations": ["Offline Validation Laboratory"]
+      }
+    ],
+    "journal": "Synthetic Dermatology Test Journal",
+    "publisher": "Offline Fixture Publisher",
+    "publicationDate": {
+      "year": "2024",
+      "month": "04",
+      "day": "12",
+      "season": null,
+      "medlineDate": null
+    },
+    "abstract": [
+      {
+        "label": "Methods",
+        "nlmCategory": "METHODS",
+        "text": "SYNTHETIC TEST TEXT ONLY: a randomized controlled trial fixture with 42 fictional records."
+      },
+      {
+        "label": "Limitations",
+        "nlmCategory": "LIMITATIONS",
+        "text": "SYNTHETIC TEST TEXT ONLY: this fixture has no real participants or research findings."
+      }
+    ],
+    "publicationTypes": ["Journal Article"],
+    "keywords": ["offline fixture", "synthetic dermatology"],
+    "sourceUrl": "https://fixtures.invalid/pubmed/99999001",
+    "sourceRecordUrls": ["https://fixtures.invalid/pubmed/99999001"],
+    "integrityRelations": []
+  },
+  "incompleteRecord": {
+    "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - INCOMPLETE METADATA",
+    "pmid": "99999009",
+    "title": "[OFFLINE TEST FIXTURE] Incomplete synthetic publication metadata",
+    "sourceProvider": "PubMed",
+    "sourceUrl": "https://fixtures.invalid/pubmed/99999009"
+  },
+  "integrityScenarios": {
+    "retractedPublication": {
+      "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - RETRACTED STATUS SCENARIO",
+      "pmid": "99999001",
+      "pmcid": "PMC9999901",
+      "doi": "10.9999/nira-offline-fixture-001",
+      "title": "[OFFLINE TEST FIXTURE] Synthetic skin barrier publication identity validation",
+      "authors": [{ "name": "Offline Fixture Author" }],
+      "journal": "Synthetic Dermatology Test Journal",
+      "publisher": "Offline Fixture Publisher",
+      "publicationDate": { "year": "2024", "month": "04", "day": "12" },
+      "abstract": [
+        {
+          "label": "Methods",
+          "text": "SYNTHETIC TEST TEXT ONLY: randomized controlled trial fixture with 42 fictional records."
+        }
+      ],
+      "publicationTypes": ["Retracted Publication"],
+      "sourceUrl": "https://fixtures.invalid/pubmed/99999001",
+      "integrityRelations": []
+    },
+    "correctionNotice": {
+      "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - CORRECTION NOTICE SCENARIO",
+      "pmid": "99999002",
+      "doi": "10.9999/nira-offline-fixture-correction",
+      "title": "[OFFLINE TEST FIXTURE] Erratum for synthetic skin barrier publication",
+      "authors": [{ "name": "Offline Fixture Author" }],
+      "journal": "Synthetic Dermatology Test Journal",
+      "publicationDate": { "year": "2025", "month": "01", "day": "08" },
+      "publicationTypes": ["Published Erratum"],
+      "sourceUrl": "https://fixtures.invalid/pubmed/99999002",
+      "integrityRelations": [
+        {
+          "type": "ErratumFor",
+          "relatedPmid": "99999001",
+          "relatedDoi": "10.9999/nira-offline-fixture-001",
+          "reference": "SYNTHETIC TEST RELATION: correction notice for fixture PMID 99999001."
+        }
+      ]
+    },
+    "expressionOfConcernPublication": {
+      "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - EXPRESSION OF CONCERN SCENARIO",
+      "pmid": "99999001",
+      "pmcid": "PMC9999901",
+      "doi": "10.9999/nira-offline-fixture-001",
+      "title": "[OFFLINE TEST FIXTURE] Synthetic skin barrier publication identity validation",
+      "authors": [{ "name": "Offline Fixture Author" }],
+      "journal": "Synthetic Dermatology Test Journal",
+      "publicationDate": { "year": "2024", "month": "04", "day": "12" },
+      "publicationTypes": ["Journal Article"],
+      "sourceUrl": "https://fixtures.invalid/pubmed/99999001",
+      "integrityRelations": [
+        {
+          "type": "ExpressionOfConcernIn",
+          "relatedPmid": "99999003",
+          "relatedDoi": "10.9999/nira-offline-fixture-concern",
+          "reference": "SYNTHETIC TEST RELATION: expression-of-concern notice for fixture PMID 99999001."
+        }
+      ]
+    },
+    "expressionOfConcernNotice": {
+      "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - EXPRESSION OF CONCERN NOTICE SCENARIO",
+      "pmid": "99999003",
+      "doi": "10.9999/nira-offline-fixture-concern",
+      "title": "[OFFLINE TEST FIXTURE] Expression of concern for synthetic publication",
+      "authors": [{ "name": "Offline Fixture Author" }],
+      "journal": "Synthetic Dermatology Test Journal",
+      "publicationDate": { "year": "2025", "month": "02", "day": "14" },
+      "publicationTypes": ["Expression of Concern"],
+      "sourceUrl": "https://fixtures.invalid/pubmed/99999003",
+      "integrityRelations": [
+        {
+          "type": "ExpressionOfConcernFor",
+          "relatedPmid": "99999001",
+          "relatedDoi": "10.9999/nira-offline-fixture-001",
+          "reference": "SYNTHETIC TEST RELATION: notice concerns fixture PMID 99999001."
+        }
+      ]
+    }
+  }
+}

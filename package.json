@@ -1,0 +1,23 @@
+{
+  "name": "nira-search-engine",
+  "version": "1.0.0",
+  "description": "Nira SERP API Search Engine",
+  "main": "nira-search-engine/Backend/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node ./nira-search-engine/Backend/server.js",
+    "dev": "nodemon ./nira-search-engine/Backend/server.js",
+    "test": "node --test ./nira-search-engine/Backend/services/publicationVerificationService.test.js ./nira-search-engine/Backend/services/duplicateDetectionService.test.js ./nira-search-engine/Backend/services/publicationIntegrityService.test.js ./nira-search-engine/Backend/services/evidenceAssessmentService.test.js ./nira-search-engine/Backend/services/providerOrchestrationService.test.js",
+    "test:offline": "node --test ./nira-search-engine/Backend/services/offlinePipeline.test.js",
+    "test:live": "node --test ./nira-search-engine/Backend/services/liveApiValidation.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "fast-xml-parser": "^5.12.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

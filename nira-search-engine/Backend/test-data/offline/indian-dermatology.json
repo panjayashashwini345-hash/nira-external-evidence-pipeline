@@ -1,0 +1,47 @@
+{
+  "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL PUBLICATION",
+  "provider": "Indian Dermatology Discovery",
+  "record": {
+    "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL PUBLICATION",
+    "doi": "10.9999/NIRA-OFFLINE-FIXTURE-001",
+    "pmid": "99999001",
+    "pmcid": "PMC9999901",
+    "title": "[OFFLINE TEST FIXTURE] Synthetic skin barrier publication identity validation",
+    "authors": [
+      {
+        "name": "Offline Fixture Author",
+        "foreName": "Offline Fixture",
+        "lastName": "Author",
+        "affiliations": ["Synthetic Test Institution"]
+      },
+      {
+        "name": "Synthetic Pipeline Researcher",
+        "foreName": "Synthetic Pipeline",
+        "lastName": "Researcher",
+        "affiliations": ["Offline Validation Laboratory"]
+      }
+    ],
+    "journal": "Synthetic Dermatology Test Journal",
+    "publisher": "Offline Fixture Publisher",
+    "publicationDate": {
+      "year": "2024",
+      "month": "04",
+      "day": "12"
+    },
+    "abstract": [
+      {
+        "label": "Methods",
+        "text": "SYNTHETIC TEST TEXT ONLY: a randomized controlled trial fixture with 42 fictional records."
+      }
+    ],
+    "publicationType": "Journal Article",
+    "keywords": ["offline fixture", "synthetic dermatology"],
+    "sourceUrl": "https://fixtures.invalid/indian-dermatology/offline-fixture-001",
+    "sourceRecordUrls": ["https://fixtures.invalid/indian-dermatology/offline-fixture-001"],
+    "originalSource": {
+      "journal": "Synthetic Dermatology Test Journal",
+      "publisher": "Offline Fixture Publisher",
+      "website": "https://fixtures.invalid/"
+    }
+  }
+}

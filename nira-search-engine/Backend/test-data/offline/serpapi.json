@@ -1,0 +1,12 @@
+{
+  "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL SEARCH RESULT",
+  "provider": "SerpApi",
+  "results": [
+    {
+      "fixtureLabel": "SYNTHETIC OFFLINE TEST FIXTURE - NOT A REAL SEARCH RESULT",
+      "title": "[OFFLINE TEST FIXTURE] Synthetic search-index discovery entry",
+      "link": "https://fixtures.invalid/search/synthetic-discovery",
+      "snippet": "SYNTHETIC TEST TEXT ONLY: a placeholder discovery listing, not a publication or source citation."
+    }
+  ]
+}
