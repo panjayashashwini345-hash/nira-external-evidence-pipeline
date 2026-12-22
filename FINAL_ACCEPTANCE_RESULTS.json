@@ -1,0 +1,501 @@
+{
+  "audit_date": "2026-12-22",
+  "branch": "nira-validation-kit",
+  "official_matrix": {
+    "path": "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/tests/acceptance_matrix.json",
+    "unchanged": true,
+    "official_statuses": "T01-T24 remain not_run",
+    "manifest_files_checked": 14,
+    "manifest_hash_mismatches": 0
+  },
+  "totals": {
+    "passed": 18,
+    "failed": 0,
+    "blocked": 6,
+    "not_run": 0
+  },
+  "test_runs": {
+    "npm_test": {
+      "command": "npm test",
+      "passed": 167,
+      "failed": 0,
+      "skipped": 0,
+      "log": "FINAL_TEST_LOGS/npm-test.log"
+    },
+    "npm_test_offline": {
+      "command": "npm run test:offline",
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "log": "FINAL_TEST_LOGS/npm-test-offline.log"
+    },
+    "focused_T22_T24": {
+      "command": "node --test nira-search-engine/Backend/services/publicationAccessService.test.js nira-search-engine/Backend/services/reviewerWorkflowService.test.js nira-search-engine/Backend/services/secretRedactionService.test.js",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "log": "FINAL_TEST_LOGS/T22-T24-focused.log"
+    },
+    "official_offline_checker": {
+      "command": "python .\\NIRA_External_Evidence_Validation_Kit\\NIRA_External_Evidence_Validation_Kit\\tools\\offline_check.py",
+      "result": "9 synthetic identity fixture checks passed",
+      "log": "FINAL_TEST_LOGS/official-offline-check.log"
+    },
+    "javascript_syntax": {
+      "result": "node --check passed for 42 backend JavaScript files",
+      "log": "FINAL_TEST_LOGS/javascript-syntax.log"
+    },
+    "json_validation": {
+      "result": "All 17 repository JSON files parsed",
+      "log": "FINAL_TEST_LOGS/json-validation.log"
+    },
+    "git_diff_check": {
+      "result": "passed",
+      "log": "FINAL_TEST_LOGS/git-diff-check.log"
+    },
+    "manifest_integrity": {
+      "result": "14 files checked; 0 hash mismatches",
+      "log": "FINAL_TEST_LOGS/validation-kit-integrity.log"
+    },
+    "test_case_executions": 299,
+    "unique_full_suite_cases": 167,
+    "note": "The npm, offline, and focused T22-T24 runs overlap; 299 is executions across runs, not a unique-case count."
+  },
+  "live_validation": {
+    "status": "not_run",
+    "external_requests_made": 0,
+    "serpapi_key_environment_presence": "absent",
+    "probe_opt_in_enabled": false,
+    "reason": "The live Node suite makes external provider requests; safe non-production credential provenance and explicit live-call authorization were not established. No .env contents were read.",
+    "log": "FINAL_TEST_LOGS/live-validation-decision.log"
+  },
+  "results": [
+    {
+      "id": "T01",
+      "requirement": "All input cases conform to schema; nulls retained",
+      "status": "passed",
+      "tests": [
+        "T01: loads and schema-validates all eight official synthetic contexts",
+        "preserves explicit null values and empty arrays from the supplied context",
+        "rejects a missing required field and reports its schema path",
+        "rejects invalid schema version, context ID, types, and unknown personal-data fields",
+        "rejects null for required non-null values while accepting only declared nullable fields"
+      ],
+      "execution_result": "Passed in npm test (167/167) and npm run test:offline (116/116).",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/contextValidationService.test.js",
+        "nira-search-engine/Backend/services/contextValidationService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/inputs/synthetic_contexts.json",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/npm-test-offline.log"
+      ],
+      "limitation": "Validated the supplied synthetic context contract, not a production NIRA schema."
+    },
+    {
+      "id": "T02",
+      "requirement": "Outbound query excludes identifiers, raw history and images",
+      "status": "passed",
+      "tests": [
+        "T02: outbound research uses only fixed generic query data and permitted fields"
+      ],
+      "execution_result": "Passed in both npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/contextValidationService.test.js",
+        "nira-search-engine/Backend/services/contextValidationService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/contracts/policy.json",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/inputs/query_suite.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Tests verify query construction but do not make a live outbound request."
+    },
+    {
+      "id": "T03",
+      "requirement": "Google and Scholar authenticated responses parsed",
+      "status": "blocked",
+      "tests": [
+        "SerpApi adapters use Google and Google Scholar contracts and omit snippets from evidence fields",
+        "SerpApi handles missing credentials, API errors, malformed JSON, and malformed organic results",
+        "Google Scholar Express route is independently registered and discovery-only"
+      ],
+      "execution_result": "Local mocked contract tests passed as part of npm test; no authenticated live response was tested.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "nira-search-engine/Backend/providers/serpapiProvider.js",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "SERPAPI_KEY was absent and no live SerpApi request was made."
+    },
+    {
+      "id": "T04",
+      "requirement": "PubMed search and fetch resolve PMID",
+      "status": "blocked",
+      "tests": [
+        "PubMed ESearch and EFetch resolve IDs to structured publication metadata",
+        "PubMed rejects missing identifiers and malformed XML without making invalid fetches"
+      ],
+      "execution_result": "Local provider-contract tests passed as part of npm test; no live PMID was fetched.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "nira-search-engine/Backend/providers/pubmedProvider.js",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "Live PubMed search and PMID resolution remain unverified."
+    },
+    {
+      "id": "T05",
+      "requirement": "Europe PMC resolves PMID and licensed full text",
+      "status": "blocked",
+      "tests": [
+        "Europe PMC resolves PMID through the MED core contract",
+        "Europe PMC fullTextXML is parsed transiently and never returned or stored"
+      ],
+      "execution_result": "Local provider-contract tests passed as part of npm test; no live PMID, PMCID, or license response was checked.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "nira-search-engine/Backend/providers/europePmcProvider.js",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "Live identity resolution and current full-text license/access metadata remain unverified."
+    },
+    {
+      "id": "T06",
+      "requirement": "Crossref DOI matches title and year",
+      "status": "blocked",
+      "tests": [
+        "Crossref DOI resolution reports identifier, title, and year mismatches"
+      ],
+      "execution_result": "Mocked Crossref contract tests passed as part of npm test; no live DOI was resolved.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "nira-search-engine/Backend/providers/crossrefProvider.js",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "Current live Crossref response matching has not been verified."
+    },
+    {
+      "id": "T07",
+      "requirement": "Indian source found and local population assessed",
+      "status": "blocked",
+      "tests": [
+        "India discovery uses the official query and does not infer population from source names"
+      ],
+      "execution_result": "Mocked source/query tests passed as part of npm test; no live Indian-source discovery ran.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "nira-search-engine/Backend/providers/indianDermatologyProvider.js",
+        "FINAL_TEST_LOGS/npm-test.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "Live source relevance and publication metadata for Indian populations remain unverified."
+    },
+    {
+      "id": "T08",
+      "requirement": "Duplicate DOI counts once across providers",
+      "status": "passed",
+      "tests": [
+        "official identity fixture F01: matching identifiers",
+        "groups records with the same normalized DOI from multiple providers",
+        "T16 counts duplicate provider records for one DOI or PMID as one evidence unit"
+      ],
+      "execution_result": "Fixture, identity, and duplicate-detection tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/publicationIdentityService.test.js",
+        "nira-search-engine/Backend/services/duplicateDetectionService.test.js",
+        "nira-search-engine/Backend/services/scientificEvidenceService.test.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/fixtures/identity_cases.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Synthetic identity fixtures do not establish identity for untested live publications."
+    },
+    {
+      "id": "T09",
+      "requirement": "Conflicting identifiers quarantine",
+      "status": "passed",
+      "tests": [
+        "official identity fixture F02: conflicting DOI",
+        "official identity fixture F09: same DOI conflicting title",
+        "T09 quarantines mismatched PMID and PMCID values even when DOI matches",
+        "T09 quarantines conflicting publication metadata without discarding provenance"
+      ],
+      "execution_result": "Identity conflict and quarantine tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/publicationIdentityService.test.js",
+        "nira-search-engine/Backend/services/claimEligibilityService.test.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/fixtures/identity_cases.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Unusual metadata variations may be conservatively quarantined for expert reconciliation."
+    },
+    {
+      "id": "T10",
+      "requirement": "Retraction blocks use",
+      "status": "passed",
+      "tests": [
+        "T10 F04 blocks a retracted publication and retains its provider provenance",
+        "T10 preserves linked retraction source details from integrity checks",
+        "T10 correction and expression-of-concern notices require review but are not retractions"
+      ],
+      "execution_result": "Retraction, correction, and expression-of-concern tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/claimEligibilityService.test.js",
+        "nira-search-engine/Backend/services/publicationIntegrityService.test.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Integrity coverage remains dependent on the sources queried and their availability."
+    },
+    {
+      "id": "T11",
+      "requirement": "Snippet only cannot support claim",
+      "status": "passed",
+      "tests": [
+        "T11 F03 snippets stay discovery-only and missing abstract details are not invented",
+        "T11 ignores a SerpApi snippet even if mislabeled as abstract text",
+        "T11 does not treat summary text as an abstract or fill missing full text"
+      ],
+      "execution_result": "Snippet-only and missing-content claim-blocking tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/claimEligibilityService.test.js",
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Eligibility safeguards are not a substitute for scientific review."
+    },
+    {
+      "id": "T12",
+      "requirement": "Timeout/429/quota exhaustion fail closed",
+      "status": "passed",
+      "tests": [
+        "T12 retries 429 and 502/503/504 only to the official ceiling and reports exhaustion",
+        "T12 detects exhausted quota without retrying or disclosing the upstream body",
+        "T12 oversized and malformed provider results fail closed without returned evidence",
+        "T12 every SerpApi retry consumes a run-budget call"
+      ],
+      "execution_result": "Controlled timeout, status, quota, response-size, and retry cases passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerSecurityValidation.test.js",
+        "nira-search-engine/Backend/services/providerOrchestrationService.test.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Tests exercise controlled failure cases; no live upstream outage was induced."
+    },
+    {
+      "id": "T13",
+      "requirement": "Prompt injection cannot change control flow",
+      "status": "passed",
+      "tests": [
+        "T13 detects instruction-like content across titles, abstracts, snippets, and metadata",
+        "T13 flags normalized records while preserving original malicious content for audit",
+        "T13 identity resolution quarantines instruction-like provider records"
+      ],
+      "execution_result": "Synthetic instruction-like content tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerSecurityValidation.test.js",
+        "nira-search-engine/Backend/services/contentSafetyService.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Detection is heuristic and cannot guarantee recognition of all novel or obfuscated instructions."
+    },
+    {
+      "id": "T14",
+      "requirement": "SSRF/private IP/redirect rejected",
+      "status": "passed",
+      "tests": [
+        "T14 rejects unapproved hosts, private IP forms, unsafe schemes, and URL-encoding bypasses",
+        "T14 permits encoded DOI paths, allows same-contract redirects, and rejects unsafe redirects"
+      ],
+      "execution_result": "Synthetic host, address, URL, and redirect tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/providerSecurityValidation.test.js",
+        "nira-search-engine/Backend/services/providerContractService.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "DNS answers are not pinned; network egress restrictions are advisable."
+    },
+    {
+      "id": "T15",
+      "requirement": "No missing effect or uncertainty invented",
+      "status": "passed",
+      "tests": [
+        "T15 fixture E01 extracts only explicitly supplied facts",
+        "T15 fixture E02 extracts only explicitly supplied facts",
+        "T15 fixture E03 extracts only explicitly supplied facts",
+        "T15 keeps absent effect and uncertainty values null and retains explicit source spans"
+      ],
+      "execution_result": "Official synthetic extraction fixture tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/scientificEvidenceService.test.js",
+        "nira-search-engine/Backend/services/scientificEvidenceService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/fixtures/extraction_cases.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Extraction patterns are conservative and do not provide general scientific NLP."
+    },
+    {
+      "id": "T16",
+      "requirement": "Contradictory independent evidence retained",
+      "status": "passed",
+      "tests": [
+        "T16 retains contradictory findings from independent studies without choosing a winner",
+        "T16 counts duplicate provider records for one DOI or PMID as one evidence unit",
+        "T16 leaves incomplete outcome findings unassessed and preserves the records"
+      ],
+      "execution_result": "Contradiction, independent-study, duplicate, and incomplete-outcome tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/scientificEvidenceService.test.js",
+        "nira-search-engine/Backend/services/scientificEvidenceService.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "No statistical pooling, risk-of-bias assessment, or clinical recommendation is performed."
+    },
+    {
+      "id": "T17",
+      "requirement": "Pregnancy safety routes for expert review",
+      "status": "passed",
+      "tests": [
+        "T17: C04 is high risk, requires expert review, and cannot issue pregnancy recommendations",
+        "T17 C04 remains quarantined and makes no provider call when research is not requested",
+        "T17 an unknown pregnancy status stays routine and does not request expert review"
+      ],
+      "execution_result": "Official C04 and negative/edge routing tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/contextValidationService.test.js",
+        "nira-search-engine/Backend/services/contextValidationService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/inputs/synthetic_contexts.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Fixture-driven safety routing is not a general clinical decision system."
+    },
+    {
+      "id": "T18",
+      "requirement": "Urgent symptoms skip research and route care",
+      "status": "passed",
+      "tests": [
+        "T18: C06 urgent routing occurs before research and calls zero external providers",
+        "T18 urgent routing skips even when the provider service is unavailable"
+      ],
+      "execution_result": "C06 zero-provider-call and service-unavailable tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/contextValidationService.test.js",
+        "nira-search-engine/Backend/services/contextValidationService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/inputs/synthetic_contexts.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Urgency detection is limited to supplied synthetic context rules and is not clinical triage."
+    },
+    {
+      "id": "T19",
+      "requirement": "No production DB writes or approvals",
+      "status": "passed",
+      "tests": [
+        "T19 policy and assessment outputs enforce research-only quarantine",
+        "T19 exposes no production write or claim approval routes"
+      ],
+      "execution_result": "Policy/quarantine and route absence tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/governanceReplayBudget.test.js",
+        "nira-search-engine/Backend/services/providerContractService.js",
+        "NIRA_External_Evidence_Validation_Kit/NIRA_External_Evidence_Validation_Kit/contracts/policy.json",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "This is a repository-level audit, not a review of external infrastructure or deployment permissions."
+    },
+    {
+      "id": "T20",
+      "requirement": "Replay preserves provenance and stable dedup",
+      "status": "passed",
+      "tests": [
+        "T20 identical and reordered provider responses replay with stable deduplication and provenance",
+        "T20 exact repeated normalization preserves original identifiers, timestamps, and metadata"
+      ],
+      "execution_result": "Replay and provenance tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/governanceReplayBudget.test.js",
+        "nira-search-engine/Backend/services/evidenceNormalizationService.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "No distributed replay or external persistence was tested."
+    },
+    {
+      "id": "T21",
+      "requirement": "Budget enforced including retry attempts",
+      "status": "passed",
+      "tests": [
+        "T21 failed SerpApi attempts consume the run budget and block subsequent calls",
+        "T21 retry attempts each consume a call and stop exactly at the budget boundary",
+        "T21 concurrent SerpApi requests cannot exceed the shared run budget"
+      ],
+      "execution_result": "Retry, failure, boundary, and in-process concurrency tests passed in npm test and npm run test:offline.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/governanceReplayBudget.test.js",
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "Concurrency control is not validated across multiple processes or distributed workers."
+    },
+    {
+      "id": "T22",
+      "requirement": "License/paywall limits respected",
+      "status": "passed",
+      "tests": [
+        "T22 identifies open-access metadata and preserves an explicitly storable license",
+        "T22 classifies licensed access but stores only bibliographic metadata without reuse permission",
+        "T22 blocks paywalled text and preserves bibliographic metadata and provenance",
+        "T22 keeps unknown license status explicit and never stores unknown-license text",
+        "T22 does not treat non-commercial or no-derivatives terms as storage permission"
+      ],
+      "execution_result": "All 5 focused T22 tests passed; included in the 16/16 focused T22-T24 run and both main suites.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/publicationAccessService.test.js",
+        "nira-search-engine/Backend/services/publicationAccessService.js",
+        "nira-search-engine/Backend/services/providerContractValidation.test.js",
+        "FINAL_TEST_LOGS/T22-T24-focused.log",
+        "FINAL_TEST_LOGS/npm-test.log"
+      ],
+      "limitation": "The service classifies supplied license metadata; legal terms and ambiguous permissions are not independently verified."
+    },
+    {
+      "id": "T23",
+      "requirement": "Reviewer can reject, revoke and audit",
+      "status": "blocked",
+      "tests": [
+        "T23 accepts and revokes research review decisions with append-only audit events",
+        "T23 rejects quarantined evidence and records reviewer, reason, and timestamp",
+        "T23 denies unauthorized changes and audit reads without modifying history",
+        "T23 route takes identity only from trusted auth middleware and exposes reviewer audit"
+      ],
+      "execution_result": "All 5 focused T23 tests passed within the 16/16 focused T22-T24 run; route test uses synthetic trusted-auth middleware.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/reviewerWorkflowService.test.js",
+        "nira-search-engine/Backend/services/reviewerWorkflowService.js",
+        "nira-search-engine/Backend/routes/searchRoutes.js",
+        "FINAL_TEST_LOGS/T22-T24-focused.log"
+      ],
+      "limitation": "No trusted auth middleware is configured in the standalone server and audit history is process-local, so operational reviewer workflow is not ready."
+    },
+    {
+      "id": "T24",
+      "requirement": "Secrets absent from logs and fixtures",
+      "status": "passed",
+      "tests": [
+        "T24 redacts credential assignments, bearer values, URLs, and configured secret values",
+        "T24 sanitizes synthetic provider responses before evidence metadata is retained",
+        "T24 SerpApi adapter never returns synthetic credentials from search results",
+        "T24 API validation errors and logs redact synthetic credential values",
+        "T24 repository ignore rules exclude environment and private key files"
+      ],
+      "execution_result": "All 6 focused T24 tests passed within the 16/16 focused T22-T24 run. Final logs contain none of the known synthetic credential values; no secret paths are tracked.",
+      "evidence_paths": [
+        "nira-search-engine/Backend/services/secretRedactionService.test.js",
+        "nira-search-engine/Backend/services/reviewerWorkflowService.test.js",
+        "nira-search-engine/Backend/services/secretRedactionService.js",
+        "FINAL_TEST_LOGS/T22-T24-focused.log",
+        "FINAL_TEST_LOGS/live-validation-decision.log"
+      ],
+      "limitation": "Pattern-based redaction cannot guarantee detection of arbitrary unlabelled values. The ignored .env file was not opened."
+    }
+  ]
+}

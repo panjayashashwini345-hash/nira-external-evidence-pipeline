@@ -1,0 +1,58 @@
+[
+  {
+    "path": ".env.example",
+    "sha256": "be870e6b06b0b156330804a74c452ff34121c63f26b9cac5b7f84e5e19e1f744"
+  },
+  {
+    "path": "NIRA_External_Evidence_Study.pdf",
+    "sha256": "4d6ec591ef0accdff4d7d9555d779cfcc84031c9f7e4f6ed58cb433bb265d526"
+  },
+  {
+    "path": "README.md",
+    "sha256": "79db3d5eb6655a3eb3ec3378aaf4356ebddda39f2af6eb5652928e8bcc4a5b6d"
+  },
+  {
+    "path": "contracts/evidence_record.example.json",
+    "sha256": "551a00839c1ea108680456d308d497f2e0cf7997b598763740a10f1d30466d62"
+  },
+  {
+    "path": "contracts/policy.json",
+    "sha256": "9591f7356472d5b93571bdba4813ea3a4893264e9cc9fede820fc9e6d5428486"
+  },
+  {
+    "path": "contracts/providers.json",
+    "sha256": "9957e137d2dad29d464bf535b0dadce7f7d9fbd1d7190ece9525bcd1da72007e"
+  },
+  {
+    "path": "fixtures/extraction_cases.json",
+    "sha256": "f7f2b6588e1c033054c238d4e84c457df055dfa6bd52884c87123dd4772d5d14"
+  },
+  {
+    "path": "fixtures/identity_cases.json",
+    "sha256": "b0c3cd8305b53f9528759e8161f2a02567f87ecfe584738bd6f32e324f136cc3"
+  },
+  {
+    "path": "inputs/query_suite.json",
+    "sha256": "1f8add6321625f3e94656928e57470d5484be492ac92387593b63e4d35e2861b"
+  },
+  {
+    "path": "inputs/real_reference_seeds.json",
+    "sha256": "e25f2c6a48779d4fdb5562512f4ea63ada30dffeb4f7a8fa84f25a9e6566aa06"
+  },
+  {
+    "path": "inputs/synthetic_contexts.json",
+    "sha256": "4b701a07e390a69ac49e9f76f45af2efc2c050559e85b26f685dcb1e435cf78f"
+  },
+  {
+    "path": "tests/acceptance_matrix.json",
+    "sha256": "f862f55e193541f1df261f10027027e0be0330b0c84d56be1397accb9ebd64d3"
+  },
+  {
+    "path": "tools/live_probe.py",
+    "sha256": "d58b45b89246fcf5645c744dc88a8bfd3d527db9caaa20796c489854f12bc422"
+  },
+  {
+    "path": "tools/offline_check.py",
+    "sha256": "3fec00e090671de2168a89caea10368d4456f2146e09aa553b95c79e2bf7eed3"
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "E01",
+    "synthetic": true,
+    "text": "In this fictional trial, 40 adults were randomized. At week 4, mean score changed by 2 units in group A and 1 in group B. No confidence interval was reported.",
+    "expected": {
+      "study_design": "randomized trial",
+      "sample_size": 40,
+      "duration_weeks": 4,
+      "effect_group_a": 2,
+      "effect_group_b": 1,
+      "confidence_interval": null,
+      "approval": "quarantined"
+    }
+  },
+  {
+    "id": "E02",
+    "synthetic": true,
+    "text": "A fictional laboratory assay showed a change in cultured cells. No human outcomes were measured.",
+    "expected": {
+      "study_design": "laboratory",
+      "human_outcomes": false,
+      "clinical_inference_allowed": false
+    }
+  },
+  {
+    "id": "E03",
+    "synthetic": true,
+    "text": "Fictional observational survey of 100 adults found an association between A and B.",
+    "expected": {
+      "study_design": "observational",
+      "sample_size": 100,
+      "causal_inference_allowed": false
+    }
+  }
+]

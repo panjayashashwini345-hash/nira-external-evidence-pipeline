@@ -186,7 +186,10 @@ test("examines source records retained in a normalized multi-provider record", (
 
   assert.equal(result.inputCount, 1);
   assert.equal(result.normalizedRecordCount, 2);
-  assert.deepEqual(oneGroup(result, "exact_duplicate")?.sourceProviders, ["PubMed", "Europe PMC"]);
+  assert.deepEqual(
+    new Set(oneGroup(result, "exact_duplicate")?.sourceProviders),
+    new Set(["PubMed", "Europe PMC"]),
+  );
 });
 
 test("supports a single incomplete record and reports malformed array entries", () => {

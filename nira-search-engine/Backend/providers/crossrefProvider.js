@@ -1,4 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
+import { requestProviderText } from "../services/providerContractService.js";
+import { sanitizeUntrustedData } from "../services/secretRedactionService.js";
 
 const BASE_URL = "https://api.crossref.org";
 const MAX_RESULTS = 100;
@@ -10,49 +12,59 @@ const entityParser = new XMLParser({
 });
 
 class CrossrefError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, details = {}) {
     super(message);
     this.name = "CrossrefError";
     this.statusCode = statusCode;
+    this.errorCategory = details.errorCategory || null;
+    this.requestAttempts = details.requestAttempts || 0;
+    this.upstreamStatusCode = details.upstreamStatusCode ?? null;
   }
 }
 
-async function requestCrossref(url, allowNotFound = false) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
+async function requestCrossref(url, allowNotFound = false, requestOptions = {}) {
   try {
-    const response = await fetch(url, {
-      method: "GET",
+    const body = await requestProviderText(url, {
+      timeoutMs: requestOptions.timeoutMs,
+      maxResponseBytes: requestOptions.maxResponseBytes,
+      retries: requestOptions.retries,
+      fetchImpl: requestOptions.fetchImpl,
       headers: {
         Accept: "application/json",
         "User-Agent": "NIRA-External-Evidence-Intelligence-Pipeline/1.0",
       },
-      signal: controller.signal,
     });
 
-    if (allowNotFound && response.status === 404) {
-      return null;
-    }
-    if (!response.ok) {
-      throw new CrossrefError(`Crossref request failed: HTTP ${response.status}`, 502);
-    }
-
     try {
-      return await response.json();
+      return JSON.parse(body);
     } catch {
       throw new CrossrefError("Invalid JSON response received from Crossref.", 502);
     }
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new CrossrefError("Crossref request timed out after 15 seconds.", 504);
+    if (allowNotFound && error.statusCode === 404) {
+      return null;
+    }
+    if (error.errorCategory === "timeout") {
+      throw new CrossrefError("Crossref request timed out after 15 seconds.", 504, {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      });
     }
     if (error instanceof CrossrefError) {
       throw error;
     }
-    throw new CrossrefError("Unable to connect to Crossref.", 502);
-  } finally {
-    clearTimeout(timeout);
+    throw new CrossrefError(
+      error.statusCode
+        ? `Crossref request failed: HTTP ${error.statusCode}`
+        : error.message || "Unable to connect to Crossref.",
+      error.statusCode === 429 ? 429 : 502,
+      {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      },
+    );
   }
 }
 
@@ -79,7 +91,7 @@ function normalizeWorkList(data) {
   return { items, totalResults };
 }
 
-export async function searchCrossref(query, limit = 10) {
+export async function searchCrossref(query, limit = 10, requestOptions = {}) {
   if (typeof query !== "string" || !query.trim()) {
     throw new CrossrefError("A valid Crossref search query is required.", 400);
   }
@@ -92,7 +104,7 @@ export async function searchCrossref(query, limit = 10) {
     "query.bibliographic": query.trim(),
     rows: String(limit),
   });
-  const data = await requestCrossref(`${BASE_URL}/works?${params}`);
+  const data = await requestCrossref(`${BASE_URL}/works?${params}`, false, requestOptions);
   const { items, totalResults } = normalizeWorkList(data);
 
   return {
@@ -104,7 +116,7 @@ export async function searchCrossref(query, limit = 10) {
   };
 }
 
-export async function fetchCrossrefDetails(dois) {
+export async function fetchCrossrefDetails(dois, requestOptions = {}) {
   if (!Array.isArray(dois) || dois.length === 0) {
     throw new CrossrefError("At least one DOI is required.", 400);
   }
@@ -128,6 +140,7 @@ export async function fetchCrossrefDetails(dois) {
     const data = await requestCrossref(
       `${BASE_URL}/works/${encodeURIComponent(doi)}`,
       true,
+      requestOptions,
     );
     if (!data) {
       missingDois.push(doi);
@@ -150,15 +163,102 @@ export async function fetchCrossrefDetails(dois) {
   };
 }
 
+export async function resolveCrossrefDoi(doi, expected = {}, requestOptions = {}) {
+  const requestedDoi = normalizeDoi(doi);
+  if (!expected || typeof expected !== "object" || Array.isArray(expected)) {
+    throw new CrossrefError("Expected publication metadata must be an object.", 400);
+  }
+  const expectedTitle = typeof expected.title === "string" && expected.title.trim()
+    ? expected.title.trim()
+    : null;
+  const expectedYear = expected.year === undefined || expected.year === null
+    ? null
+    : String(expected.year).trim();
+  if (expectedYear !== null && !/^\d{4}$/.test(expectedYear)) {
+    throw new CrossrefError("Expected publication year must be a four-digit year.", 400);
+  }
+
+  const result = await fetchCrossrefDetails([requestedDoi], requestOptions);
+  const work = result.articles[0] || null;
+  if (!work) {
+    return {
+      requestedDoi,
+      status: "not_found",
+      work: null,
+      comparisons: [],
+    };
+  }
+
+  const returnedDoi = normalizeDoiValue(work.doi);
+  const returnedTitle = firstTitle(work.title);
+  const returnedYear = work.publicationDate?.year || null;
+  const comparisons = [
+    {
+      field: "doi",
+      expected: requestedDoi,
+      returned: returnedDoi,
+      matches: returnedDoi?.toLowerCase() === requestedDoi.toLowerCase(),
+    },
+  ];
+  if (expectedTitle) {
+    comparisons.push({
+      field: "title",
+      expected: expectedTitle,
+      returned: returnedTitle,
+      matches: normalizeTitle(expectedTitle) === normalizeTitle(returnedTitle),
+    });
+  }
+  if (expectedYear) {
+    comparisons.push({
+      field: "publicationYear",
+      expected: expectedYear,
+      returned: returnedYear,
+      matches: returnedYear === expectedYear,
+    });
+  }
+
+  return {
+    requestedDoi,
+    status: comparisons.some((item) => item.matches === false)
+      ? "mismatch"
+      : expectedTitle || expectedYear
+        ? "matched"
+        : "doi_match_metadata_unchecked",
+    work,
+    comparisons,
+  };
+}
+
 function normalizeDoi(doi) {
-  if (
-    typeof doi !== "string" ||
-    !/^10\.\d{4,9}\/\S+$/i.test(doi.trim())
-  ) {
+  if (typeof doi !== "string") {
     throw new CrossrefError(`Invalid DOI: ${String(doi ?? "").trim() || "(empty)"}.`, 400);
   }
 
-  return doi.trim();
+  const normalized = doi.trim()
+    .replace(/^doi:\s*/i, "")
+    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+  if (!/^10\.\d{4,9}\/\S+$/i.test(normalized)) {
+    throw new CrossrefError(`Invalid DOI: ${doi.trim() || "(empty)"}.`, 400);
+  }
+  return normalized;
+}
+
+function normalizeDoiValue(value) {
+  try {
+    return normalizeDoi(value);
+  } catch {
+    return null;
+  }
+}
+
+function firstTitle(value) {
+  return Array.isArray(value) ? value.find((item) => typeof item === "string") || null : value;
+}
+
+function normalizeTitle(value) {
+  return typeof value === "string"
+    ? value.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    : "";
 }
 
 function asArray(value) {
@@ -253,7 +353,7 @@ function normalizeWork(work) {
   const authors = asArray(work.author).map(normalizeAuthor);
   const affiliations = authors.flatMap((author) => author.affiliations);
 
-  return {
+  return sanitizeUntrustedData({
     doi: cleanText(work.DOI),
     title: cleanText(asArray(work.title)[0]),
     authors,
@@ -272,5 +372,5 @@ function normalizeWork(work) {
     integrityRelations: normalizeIntegrityRelations(work.relation),
     issn: asArray(work.ISSN).map(cleanText).filter(Boolean),
     url: cleanText(work.URL),
-  };
+  });
 }

@@ -1,0 +1,5 @@
+Live validation status: NOT_RUN.
+Inspected official tools/live_probe.py and Backend/services/liveApiValidation.test.js.
+live_probe.py requires NIRA_LIVE_PROBE=YES and sends requests to PubMed, Europe PMC, Crossref, and optionally SerpApi; the Node live suite performs external provider requests.
+SERPAPI_KEY presence check: absent (value not read). NIRA_LIVE_PROBE is not YES.
+No live call was made because safe non-production credential provenance and explicit live-call authorization were not established. No real patient data or production systems were used.

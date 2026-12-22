@@ -1,0 +1,35 @@
+[
+  {
+    "id": "R01",
+    "title": "PRACT-India: Practical Recommendations on Acne Care and Medical Treatment in India-A Modified Delphi Consensus",
+    "pmid": "40868038",
+    "pmcid": "PMC12382837",
+    "doi": "10.3390/antibiotics14080844",
+    "year": 2025,
+    "url": "https://pubmed.ncbi.nlm.nih.gov/40868038/",
+    "study_type": "modified Delphi consensus",
+    "status": "bibliographic_seed_only"
+  },
+  {
+    "id": "R02",
+    "title": "Acne in India: guidelines for management - IAA consensus document.",
+    "pmid": "19282578",
+    "pmcid": null,
+    "doi": null,
+    "year": 2009,
+    "url": "https://pubmed.ncbi.nlm.nih.gov/19282578/",
+    "study_type": "practice guideline",
+    "status": "bibliographic_seed_only"
+  },
+  {
+    "id": "R03",
+    "title": "Expert consensus on the optimal use of topical and systemic therapies for acne vulgaris in Indian patients: A modified Delphi study by the IADVL Acne Special Interest Group",
+    "pmid": null,
+    "pmcid": null,
+    "doi": "10.25259/IJDVL_1905_2025",
+    "year": null,
+    "url": "https://ijdvl.com/expert-consensus-on-the-optimal-use-of-topical-and-systemic-therapies-for-acne-vulgaris-in-indian-patients-a-modified-delphi-study-by-the-iadvl-acne-special-interest-group/",
+    "study_type": "modified Delphi consensus",
+    "status": "bibliographic_seed_only"
+  }
+]

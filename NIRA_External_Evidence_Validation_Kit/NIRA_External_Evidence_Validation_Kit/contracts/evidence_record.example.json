@@ -1,0 +1,41 @@
+{
+  "evidence_id": "MOCK-E01",
+  "synthetic": true,
+  "source": {
+    "doi": null,
+    "pmid": null,
+    "pmcid": null,
+    "canonical_url": null,
+    "title": null,
+    "publication_date": null,
+    "license": null,
+    "retrieved_at": null,
+    "content_sha256": null,
+    "provider_observations": [],
+    "retraction_status": "unknown"
+  },
+  "identity_status": "unconfirmed",
+  "claim": {
+    "text": null,
+    "section": null,
+    "source_span": null,
+    "population": null,
+    "intervention": null,
+    "comparator": null,
+    "outcome": null,
+    "duration": null,
+    "effect": null,
+    "uncertainty": null,
+    "limitations": [],
+    "applicability_india": "unknown",
+    "direction": "unknown"
+  },
+  "review": {
+    "state": "quarantined",
+    "reviewer_id": null,
+    "reviewed_at": null,
+    "reason": null,
+    "version": 1
+  },
+  "production_eligible": false
+}

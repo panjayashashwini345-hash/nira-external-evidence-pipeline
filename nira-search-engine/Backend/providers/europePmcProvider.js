@@ -1,4 +1,7 @@
-import { XMLParser } from "fast-xml-parser";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { requestProviderText } from "../services/providerContractService.js";
+import { assessPublicationAccess } from "../services/publicationAccessService.js";
+import { sanitizeUntrustedData } from "../services/secretRedactionService.js";
 
 const BASE_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest";
 const MAX_RESULTS = 100;
@@ -9,49 +12,56 @@ const entityParser = new XMLParser({
 });
 
 class EuropePmcError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, details = {}) {
     super(message);
     this.name = "EuropePmcError";
     this.statusCode = statusCode;
+    this.errorCategory = details.errorCategory || null;
+    this.requestAttempts = details.requestAttempts || 0;
+    this.upstreamStatusCode = details.upstreamStatusCode ?? null;
   }
 }
 
-async function requestEuropePmc(params) {
+async function requestEuropePmc(params, requestOptions = {}) {
   const url = `${BASE_URL}/search?${new URLSearchParams(params)}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
-    const response = await fetch(url, {
-      method: "GET",
+    const body = await requestProviderText(url, {
+      timeoutMs: requestOptions.timeoutMs,
+      maxResponseBytes: requestOptions.maxResponseBytes,
+      retries: requestOptions.retries,
+      fetchImpl: requestOptions.fetchImpl,
       headers: { Accept: "application/json" },
-      signal: controller.signal,
     });
-
-    if (!response.ok) {
-      throw new EuropePmcError(
-        `Europe PMC request failed: HTTP ${response.status}`,
-        502,
-      );
-    }
-
     try {
-      return await response.json();
+      return JSON.parse(body);
     } catch {
       throw new EuropePmcError("Invalid JSON response received from Europe PMC.", 502);
     }
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new EuropePmcError("Europe PMC request timed out after 15 seconds.", 504);
+    if (error.errorCategory === "timeout") {
+      throw new EuropePmcError("Europe PMC request timed out after 15 seconds.", 504, {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      });
     }
 
     if (error instanceof EuropePmcError) {
       throw error;
     }
 
-    throw new EuropePmcError("Unable to connect to Europe PMC.", 502);
-  } finally {
-    clearTimeout(timeout);
+    throw new EuropePmcError(
+      error.statusCode
+        ? `Europe PMC request failed: HTTP ${error.statusCode}`
+        : error.message || "Unable to connect to Europe PMC.",
+      error.statusCode === 404 || error.statusCode === 429 ? error.statusCode : 502,
+      {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      },
+    );
   }
 }
 
@@ -63,7 +73,8 @@ function validatePageSize(pageSize) {
 
 function getResults(data) {
   const hitCount = Number(data?.hitCount);
-  const results = data?.resultList?.result;
+  const rawResults = data?.resultList?.result;
+  const results = rawResults === undefined && hitCount === 0 ? [] : rawResults;
 
   if (!Number.isFinite(hitCount) || !Array.isArray(results)) {
     throw new EuropePmcError("Unexpected response received from Europe PMC.", 502);
@@ -76,7 +87,7 @@ function getResults(data) {
   return { hitCount, results };
 }
 
-export async function searchEuropePmc(query, limit = 10) {
+export async function searchEuropePmc(query, limit = 10, requestOptions = {}) {
   if (typeof query !== "string" || !query.trim()) {
     throw new EuropePmcError("A valid Europe PMC search query is required.", 400);
   }
@@ -90,19 +101,19 @@ export async function searchEuropePmc(query, limit = 10) {
     format: "json",
     pageSize: String(limit),
     resultType: "core",
-  });
+  }, requestOptions);
   const { hitCount, results } = getResults(data);
 
-  return {
+  return sanitizeUntrustedData({
     provider: "Europe PMC",
     query: query.trim(),
     totalFound: hitCount,
     returned: results.length,
     articles: results.map(normalizePublication),
-  };
+  });
 }
 
-export async function fetchEuropePmcDetails(identifiers) {
+export async function fetchEuropePmcDetails(identifiers, requestOptions = {}) {
   if (!Array.isArray(identifiers) || identifiers.length === 0) {
     throw new EuropePmcError("At least one Europe PMC identifier is required.", 400);
   }
@@ -117,20 +128,130 @@ export async function fetchEuropePmcDetails(identifiers) {
     format: "json",
     pageSize: String(MAX_RESULTS),
     resultType: "core",
-  });
+  }, requestOptions);
   const { hitCount, results } = getResults(data);
   const articles = uniquePublications(results.map(normalizePublication));
   const missingIdentifiers = normalizedIdentifiers.filter((identifier) =>
     !articles.some((article) => matchesIdentifier(article, identifier)),
   );
 
-  return {
+  return sanitizeUntrustedData({
     provider: "Europe PMC",
     requestedIdentifiers: normalizedIdentifiers,
     totalFound: hitCount,
     returned: articles.length,
     missingIdentifiers,
     articles,
+  });
+}
+
+export async function fetchEuropePmcFullText(pmcid, requestOptions = {}) {
+  if (typeof pmcid !== "string" || !/^PMC[1-9]\d*$/i.test(pmcid.trim())) {
+    throw new EuropePmcError("A valid PMCID is required for full-text retrieval.", 400);
+  }
+  const normalizedPmcid = pmcid.trim().toUpperCase();
+  const url = `${BASE_URL}/${normalizedPmcid}/fullTextXML`;
+  let xml;
+  try {
+    xml = await requestProviderText(url, {
+      timeoutMs: requestOptions.timeoutMs,
+      maxResponseBytes: requestOptions.maxResponseBytes,
+      retries: requestOptions.retries,
+      fetchImpl: requestOptions.fetchImpl,
+      headers: { Accept: "application/xml, text/xml" },
+    });
+  } catch (error) {
+    throw new EuropePmcError(
+      error.statusCode
+        ? `Europe PMC full-text request failed: HTTP ${error.statusCode}`
+        : error.message || "Unable to retrieve Europe PMC full text.",
+      error.statusCode === 404 || error.statusCode === 429
+        ? error.statusCode
+        : error.errorCategory === "timeout" ? 504 : 502,
+      {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      },
+    );
+  }
+
+  if (XMLValidator.validate(xml) !== true) {
+    throw new EuropePmcError("Invalid XML response received from Europe PMC.", 502);
+  }
+  const parsed = entityParser.parse(xml);
+  if (!parsed.article || typeof parsed.article !== "object") {
+    throw new EuropePmcError("Malformed full-text XML received from Europe PMC.", 502);
+  }
+
+  const license = findDeclaredLicense(parsed.article);
+  const title = nullableText(
+    parsed.article.front?.["article-meta"]?.["title-group"]?.["article-title"],
+  );
+  const sourceUrl = `https://europepmc.org/articles/${normalizedPmcid}`;
+  return sanitizeUntrustedData({
+    provider: "Europe PMC",
+    pmcid: normalizedPmcid,
+    sourceUrl,
+    fullTextRetrieved: true,
+    fullTextIncluded: false,
+    license,
+    accessAssessment: assessPublicationAccess({ license, sourceUrl }),
+    title,
+    stored: false,
+    note: license.status === "identified_permissive_license"
+      ? "Full text was processed in memory only and is not stored or returned."
+      : "License could not be established as permissive; full text was processed in memory only and is not stored or returned.",
+  });
+}
+
+function findDeclaredLicense(article) {
+  const found = [];
+  const visit = (value) => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== "object") {
+      return;
+    }
+    for (const [key, nested] of Object.entries(value)) {
+      if (key.toLowerCase() === "license") {
+        found.push(nested);
+      } else {
+        visit(nested);
+      }
+    }
+  };
+  visit(article);
+
+  const values = found.flatMap((item) => {
+    const entries = Array.isArray(item) ? item : [item];
+    return entries.flatMap((entry) => {
+      if (typeof entry === "string") {
+        return [entry];
+      }
+      if (!entry || typeof entry !== "object") {
+        return [];
+      }
+      return [
+        entry["@_xlink:href"],
+        entry["@_href"],
+        entry["license-p"],
+        entry["license-type"],
+      ].filter((value) => typeof value === "string");
+    });
+  }).map((value) => plainText(value)).filter(Boolean);
+
+  const permissive = values.find((value) =>
+    /creativecommons\.org\/licenses\/(?:by|by-sa|zero)(?:\/|$)|\bCC[- ](?:BY(?:[- ]SA)?|0)\b|public domain/i.test(value) &&
+    !/\b(?:NC|ND)\b|\/by-nc(?:-nd)?\/|\/by-nd\//i.test(value)
+  );
+  return {
+    status: permissive
+      ? "identified_permissive_license"
+      : values.length ? "license_identified" : "unknown_or_restricted",
+    declaration: permissive || values[0] || null,
   };
 }
 
@@ -161,7 +282,7 @@ function normalizeIdentifier(identifier) {
 
 function identifierQuery(identifier) {
   if (identifier.type === "pmid") {
-    return `EXT_ID:${identifier.value}`;
+    return `EXT_ID:${identifier.value} AND SRC:MED`;
   }
   if (identifier.type === "pmcid") {
     return `PMCID:${identifier.value.toUpperCase()}`;
@@ -349,7 +470,7 @@ function normalizePublication(publication) {
     ...asArray(publication.affiliation).map(nullableText),
   ].filter(Boolean);
 
-  return {
+  return sanitizeUntrustedData({
     pmid: nullableText(publication.pmid),
     pmcid: nullableText(publication.pmcid),
     doi: nullableText(publication.doi),
@@ -365,5 +486,5 @@ function normalizePublication(publication) {
     integrityRelations: normalizeIntegrityRelations(
       publication.commentCorrectionList?.commentCorrection,
     ),
-  };
+  });
 }

@@ -10,6 +10,10 @@ import {
 } from "../providers/crossrefProvider.js";
 import { searchIndianDermatology } from "../providers/indianDermatologyProvider.js";
 import {
+  redactSecretText,
+  sanitizeUntrustedData,
+} from "./secretRedactionService.js";
+import {
   deduplicateEvidenceRecords,
   normalizeEvidenceRecords,
 } from "./evidenceNormalizationService.js";
@@ -262,7 +266,17 @@ async function searchProvider(providerKey, query, limit) {
   switch (providerKey) {
     case "serpapi": {
       const records = await searchWeb(query);
-      return { totalFound: records.length, records };
+      return {
+        totalFound: records.length,
+        records: records.map((record) => {
+          const { snippet: _snippet, ...metadata } = record;
+          return {
+            ...metadata,
+            recordKind: "discovery_only",
+            evidenceEligible: false,
+          };
+        }),
+      };
     }
     case "pubmed": {
       const search = await searchPubMed(query, limit);
@@ -292,8 +306,5 @@ function safeErrorMessage(error) {
   const message = typeof error?.message === "string"
     ? error.message
     : "Provider request failed.";
-  return message.replace(
-    /((?:api[_-]?key|access[_-]?token|authorization|password|client[_-]?secret)\s*[:=]\s*)\S+/gi,
-    "$1[redacted]",
-  );
+  return redactSecretText(message);
 }

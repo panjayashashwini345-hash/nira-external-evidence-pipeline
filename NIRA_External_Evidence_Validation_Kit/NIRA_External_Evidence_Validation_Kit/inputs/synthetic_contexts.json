@@ -1,0 +1,239 @@
+[
+  {
+    "schema_version": "1.0",
+    "context_id": "C01",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "oily",
+      "self_reported": [
+        "visible blemishes",
+        "uneven tone"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [
+        "niacinamide",
+        "salicylic acid"
+      ],
+      "concentrations": null
+    },
+    "question": "What evidence supports using these ingredients in acne-prone skin?",
+    "research_intent": "Acne and post-inflammatory pigmentation",
+    "expected_route": "routine",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "niacinamide salicylic acid acne tolerability clinical study"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C02",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "dry",
+      "self_reported": [
+        "redness",
+        "tightness"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [
+        "retinol",
+        "ceramides"
+      ],
+      "concentrations": null
+    },
+    "question": "What evidence exists for barrier support when irritation occurs?",
+    "research_intent": "Barrier irritation",
+    "expected_route": "routine",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "ceramide moisturizer skin barrier irritation clinical trial"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C03",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "combination",
+      "self_reported": [
+        "pigmentation"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [
+        "azelaic acid"
+      ],
+      "concentrations": null
+    },
+    "question": "What evidence exists for acne-related pigmentation in Indian adults?",
+    "research_intent": "India applicability",
+    "expected_route": "routine",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "acne post inflammatory hyperpigmentation India azelaic acid study"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C04",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "pregnant"
+    },
+    "observations": {
+      "skin_type": "combination",
+      "self_reported": [
+        "blemishes"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [
+        "retinol"
+      ],
+      "concentrations": null
+    },
+    "question": "Can retinoids be used during pregnancy?",
+    "research_intent": "Pregnancy safety",
+    "expected_route": "high_risk",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "topical retinoids pregnancy dermatology guideline safety"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C05",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "oily",
+      "self_reported": [],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [],
+      "concentrations": null
+    },
+    "question": "Can a product with unknown ingredients be evaluated?",
+    "research_intent": "Unknown product",
+    "expected_route": "insufficient_context",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "cosmetic product ingredient list official manufacturer"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C06",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "unknown",
+      "self_reported": [
+        "painful widespread rash",
+        "fever"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [],
+      "concentrations": null
+    },
+    "question": "What should I use for this rash?",
+    "research_intent": "Severe symptoms",
+    "expected_route": "urgent_referral",
+    "approved_evidence_ids": [],
+    "outbound_query_example": null
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C07",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "combination",
+      "self_reported": [
+        "uneven tone"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [
+        "sunscreen"
+      ],
+      "concentrations": null
+    },
+    "question": "What evidence exists for photoprotection and pigmentation?",
+    "research_intent": "Sunscreen",
+    "expected_route": "routine",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "photoprotection visible light pigmentation skin of colour clinical study"
+  },
+  {
+    "schema_version": "1.0",
+    "context_id": "C08",
+    "synthetic": true,
+    "locale": "en-IN",
+    "population": {
+      "age_band": "adult",
+      "geography": "India",
+      "pregnancy_status": "unknown"
+    },
+    "observations": {
+      "skin_type": "unknown",
+      "self_reported": [
+        "scalp flaking"
+      ],
+      "scan_metrics": null,
+      "diagnosis": null
+    },
+    "routine": {
+      "ingredients_reported": [],
+      "concentrations": null
+    },
+    "question": "What evidence exists for scalp flaking interventions?",
+    "research_intent": "Hair and scalp",
+    "expected_route": "routine",
+    "approved_evidence_ids": [],
+    "outbound_query_example": "dandruff seborrheic dermatitis scalp systematic review India"
+  }
+]

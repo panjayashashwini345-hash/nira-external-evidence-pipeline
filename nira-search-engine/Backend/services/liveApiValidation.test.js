@@ -22,6 +22,7 @@ import { checkPublicationIntegrity } from "./publicationIntegrityService.js";
 import { normalizeVerificationDoi, verifyPublication } from "./publicationVerificationService.js";
 import { searchEvidenceWithFallback } from "./providerOrchestrationService.js";
 import { searchUnifiedEvidence } from "./unifiedEvidenceService.js";
+import { redactSecretText } from "./secretRedactionService.js";
 import searchRoutes from "../routes/searchRoutes.js";
 
 const QUERY = "atopic dermatitis skin barrier";
@@ -675,11 +676,7 @@ function classifyLiveError(error) {
 
 function safeErrorMessage(error) {
   const message = typeof error?.message === "string" ? error.message : "Live request failed.";
-  return message
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
-    .replace(/((?:api[_-]?key|access[_-]?token|authorization|password|client[_-]?secret)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)/gi, "$1[redacted]")
-    .replace(/([?&](?:api[_-]?key|access[_-]?token|token)=)[^&\s]+/gi, "$1[redacted]")
-    .slice(0, 300);
+  return redactSecretText(message).slice(0, 300);
 }
 
 function report(status, check, detail = "") {

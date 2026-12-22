@@ -39,7 +39,9 @@ test("runs all five providers and returns a structured status for each", async (
   assert.equal(result.providers.length, 5);
   assert.ok(result.providers.every((entry) => entry.status === "success"));
   assert.equal(result.returned, 5);
-  assert.equal(result.records[0].originalMetadata[0].sourceProvider, "SerpApi");
+  assert.ok(result.records.some((record) =>
+    record.originalMetadata.some(({ sourceProvider }) => sourceProvider === "SerpApi")
+  ));
 });
 
 test("keeps successful provider records when one provider fails", async () => {
@@ -129,7 +131,7 @@ test("distinguishes a successful empty search from provider failure", async () =
   assert.equal(providerResult(result, "europepmc").errorCategory, null);
 });
 
-test("reports malformed provider responses and retains valid records in a mixed response", async () => {
+test("T12 discards all records from malformed provider responses", async () => {
   const result = await searchEvidenceWithFallback("skin barrier", {
     providers: ["pubmed"],
     providerSearchers: {
@@ -140,11 +142,11 @@ test("reports malformed provider responses and retains valid records in a mixed 
   });
   const provider = providerResult(result, "pubmed");
 
-  assert.equal(result.overallStatus, "partial_success");
+  assert.equal(result.overallStatus, "failed");
   assert.equal(provider.status, "failed");
   assert.equal(provider.errorCategory, "malformed_response");
-  assert.equal(provider.resultCount, 1);
-  assert.equal(result.records.length, 1);
+  assert.equal(provider.resultCount, 0);
+  assert.equal(result.records.length, 0);
 });
 
 test("retries a temporary server failure and succeeds on the next attempt", async () => {
@@ -231,10 +233,11 @@ test("reports component failures from the Indian dermatology composite provider"
   });
   const provider = providerResult(result, "indian-dermatology");
 
-  assert.equal(provider.status, "success");
+  assert.equal(provider.status, "failed");
   assert.equal(provider.errorCategory, "partial_upstream_failures");
   assert.equal(provider.componentFailures.length, 1);
   assert.doesNotMatch(provider.componentFailures[0].message, /TOPSECRET/);
+  assert.equal(result.records.length, 0);
 });
 
 test("validates query, selected providers, limits, timeout, and retry configuration", async () => {

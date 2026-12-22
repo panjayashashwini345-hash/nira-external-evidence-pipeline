@@ -1,4 +1,7 @@
-import { searchWeb } from "./searchService.js";
+import {
+  searchGoogle,
+  searchGoogleScholar,
+} from "./searchService.js";
 import {
   searchPubMed,
   fetchPubMedDetails,
@@ -10,6 +13,8 @@ import {
   deduplicateEvidenceRecords,
   normalizeEvidenceRecords,
 } from "./evidenceNormalizationService.js";
+import { loadProviderPolicy } from "./providerContractService.js";
+import { redactSecretText } from "./secretRedactionService.js";
 
 const PROVIDERS = [
   { key: "serpapi", name: "SerpApi" },
@@ -20,9 +25,7 @@ const PROVIDERS = [
 ];
 const DEFAULT_PROVIDERS = ["serpapi", "pubmed", "europepmc", "crossref"];
 const MAX_LIMIT = 50;
-const DEFAULT_TIMEOUT_MS = 35000;
-const MAX_TIMEOUT_MS = 60000;
-const DEFAULT_RETRIES = 1;
+const DEFAULT_RETRIES = 2;
 const MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 250;
 const MAX_RETRY_DELAY_MS = 5000;
@@ -36,13 +39,15 @@ export class ProviderOrchestrationError extends Error {
 }
 
 export async function searchEvidenceWithFallback(query, options = {}) {
+  const policy = loadProviderPolicy();
+  const maxTimeoutMs = policy.timeout_seconds * 1000;
   const cleanQuery = validateQuery(query);
   const limit = validateIntegerOption(options.limit, 10, 1, MAX_LIMIT, "limit");
   const timeoutMs = validateIntegerOption(
     options.timeoutMs,
-    DEFAULT_TIMEOUT_MS,
+    maxTimeoutMs,
     100,
-    MAX_TIMEOUT_MS,
+    maxTimeoutMs,
     "timeoutMs",
   );
   const retries = validateIntegerOption(
@@ -60,9 +65,14 @@ export async function searchEvidenceWithFallback(query, options = {}) {
     "retryDelayMs",
   );
   const selectedProviders = normalizeProviderSelection(options.providers);
+  const searchEngines = normalizeSearchEngines(options.engines);
   const providerSearchers = {
     ...createProviderSearchers(),
     ...(isRecord(options.providerSearchers) ? options.providerSearchers : {}),
+  };
+  const runContext = {
+    calls: 0,
+    maxCalls: policy.max_serp_calls_per_run,
   };
   const selected = new Set(selectedProviders);
 
@@ -80,10 +90,17 @@ export async function searchEvidenceWithFallback(query, options = {}) {
       retries,
       retryDelayMs,
       searcher: providerSearchers[key],
+      runContext,
+      searchEngines,
     });
   }));
 
-  const providerRecords = providerResults.flatMap((result) => result.records || []);
+  const providerRecords = providerResults
+    .filter((result) =>
+      ["success", "empty"].includes(result.status) &&
+      (result.componentFailures || []).length === 0
+    )
+    .flatMap((result) => result.records || []);
   const normalizedRecords = normalizeEvidenceRecords(providerRecords);
   const uniqueRecords = deduplicateEvidenceRecords(normalizedRecords);
   const records = uniqueRecords.slice(0, limit);
@@ -132,9 +149,12 @@ async function runProvider({
   retries,
   retryDelayMs,
   searcher,
+  runContext,
+  searchEngines,
 }) {
   const startTime = Date.now();
   let attempts = 0;
+  let totalRequestAttempts = 0;
   let lastError;
 
   while (attempts <= retries) {
@@ -147,7 +167,12 @@ async function runProvider({
       }
 
       const response = await withTimeout(
-        () => searcher(query, limit),
+        () => searcher(query, limit, {
+          runContext,
+          retries: 0,
+          timeoutMs,
+          engines: searchEngines,
+        }),
         timeoutMs,
         `${name} search timed out after ${timeoutMs} ms.`,
       );
@@ -162,11 +187,11 @@ async function runProvider({
         return {
           ...resultBase(key, name, startTime, attempts),
           status: "failed",
-          resultCount: records.length,
-          totalFound: parsed.totalFound,
+          resultCount: 0,
+          totalFound: 0,
           errorCategory: "malformed_response",
-          message: `Provider returned ${malformedCount + validRawRecords.length - records.length} malformed record(s); valid records were retained.`,
-          records,
+          message: `Provider returned ${malformedCount + validRawRecords.length - records.length} malformed record(s); the provider response was discarded.`,
+          records: [],
           componentFailures: parsed.componentFailures,
         };
       }
@@ -175,23 +200,28 @@ async function runProvider({
         source: safeText(failure.source || failure.sourceProvider) || name,
         message: safeErrorMessage(failure.message || failure.error),
       }));
-      const status = records.length > 0 ? "success" : "empty";
       const hasComponentFailures = componentFailures.length > 0;
+      const status = hasComponentFailures
+        ? "failed"
+        : records.length > 0 ? "success" : "empty";
 
       return {
         ...resultBase(key, name, startTime, attempts),
         status,
-        resultCount: records.length,
-        totalFound: parsed.totalFound,
+        resultCount: hasComponentFailures ? 0 : records.length,
+        totalFound: hasComponentFailures ? 0 : parsed.totalFound,
         errorCategory: hasComponentFailures ? "partial_upstream_failures" : null,
         message: hasComponentFailures
-          ? "Some component sources failed; results returned by this provider were retained."
+          ? "One or more component sources failed; the incomplete provider response was discarded."
           : null,
         componentFailures,
-        records,
+        records: hasComponentFailures ? [] : records,
       };
     } catch (error) {
       lastError = error;
+      if (Number.isInteger(error?.requestAttempts) && error.requestAttempts > 0) {
+        totalRequestAttempts += error.requestAttempts;
+      }
       const category = classifyError(error);
       const canRetry = isRetryable(category, error) && attempts <= retries;
       if (!canRetry) {
@@ -202,6 +232,10 @@ async function runProvider({
           totalFound: 0,
           errorCategory: category,
           message: safeErrorMessage(error),
+          requestAttempts: totalRequestAttempts || null,
+          upstreamStatusCode: Number.isInteger(error?.upstreamStatusCode)
+            ? error.upstreamStatusCode
+            : Number.isInteger(error?.statusCode) ? error.statusCode : null,
           records: [],
           componentFailures: normalizeComponentFailures(error, name),
         };
@@ -219,6 +253,10 @@ async function runProvider({
     totalFound: 0,
     errorCategory: category,
     message: safeErrorMessage(lastError),
+    requestAttempts: totalRequestAttempts || null,
+    upstreamStatusCode: Number.isInteger(lastError?.upstreamStatusCode)
+      ? lastError.upstreamStatusCode
+      : Number.isInteger(lastError?.statusCode) ? lastError.statusCode : null,
     records: [],
     componentFailures: normalizeComponentFailures(lastError, name),
   };
@@ -226,36 +264,60 @@ async function runProvider({
 
 function createProviderSearchers() {
   return {
-    serpapi: async (query) => {
-      const records = await searchWeb(query);
+    serpapi: async (query, _limit, requestOptions) => {
+      const engines = requestOptions.engines || ["google"];
+      const results = await Promise.all(engines.map(async (engine) => {
+        const search = engine === "google_scholar" ? searchGoogleScholar : searchGoogle;
+        const resultsForEngine = await search(query, requestOptions);
+        const discoveredVia = engine === "google_scholar"
+          ? "SerpApi Google Scholar"
+          : "SerpApi Google";
+        return resultsForEngine.map((record) => {
+          const { snippet, ...metadata } = record;
+          return {
+            ...metadata,
+            discoverySnippet: typeof snippet === "string" ? snippet : null,
+            recordKind: "discovery_only",
+            evidenceEligible: false,
+            discoveredVia: [discoveredVia],
+          };
+        });
+      }));
+      const records = results.flat();
       return { totalFound: records.length, records };
     },
-    pubmed: async (query, limit) => {
-      const search = await searchPubMed(query, limit);
+    pubmed: async (query, limit, requestOptions) => {
+      const search = await searchPubMed(query, limit, requestOptions);
       const details = search.publicationIds.length
-        ? await fetchPubMedDetails(search.publicationIds)
+        ? await fetchPubMedDetails(search.publicationIds, requestOptions)
         : { articles: [] };
       return {
         totalFound: search.totalFound,
         records: details.articles,
+        componentFailures: details.missingIds?.length
+          ? [{
+            source: "PubMed EFetch",
+            message: `EFetch did not return metadata for ${details.missingIds.length} requested publication ID(s).`,
+          }]
+          : [],
       };
     },
-    europepmc: async (query, limit) => {
-      const result = await searchEuropePmc(query, limit);
+    europepmc: async (query, limit, requestOptions) => {
+      const result = await searchEuropePmc(query, limit, requestOptions);
       return {
         totalFound: result.totalFound,
         records: result.articles,
       };
     },
-    crossref: async (query, limit) => {
-      const result = await searchCrossref(query, limit);
+    crossref: async (query, limit, requestOptions) => {
+      const result = await searchCrossref(query, limit, requestOptions);
       return {
         totalFound: result.totalFound,
         records: result.articles,
       };
     },
-    "indian-dermatology": async (query, limit) => {
-      const result = await searchIndianDermatology(query, limit);
+    "indian-dermatology": async (query, limit, requestOptions) => {
+      const result = await searchIndianDermatology(query, limit, requestOptions);
       return {
         totalFound: result.totalFound,
         records: result.articles,
@@ -317,6 +379,27 @@ function normalizeProviderSelection(providers) {
   if (unknown.length) {
     throw new ProviderOrchestrationError(
       `Unsupported provider selection: ${unknown.join(", ")}.`,
+    );
+  }
+  return normalized;
+}
+
+function normalizeSearchEngines(engines) {
+  if (engines === undefined || engines === null) {
+    return ["google"];
+  }
+  if (!Array.isArray(engines) || engines.length === 0) {
+    throw new ProviderOrchestrationError("Select at least one SerpApi search engine.");
+  }
+  const normalized = [...new Set(engines.map((engine) =>
+    typeof engine === "string" ? engine.trim().toLowerCase() : ""
+  ))];
+  const unsupported = normalized.filter((engine) =>
+    engine !== "google" && engine !== "google_scholar"
+  );
+  if (unsupported.length) {
+    throw new ProviderOrchestrationError(
+      `Unsupported SerpApi search engine: ${unsupported.join(", ")}.`,
     );
   }
   return normalized;
@@ -453,11 +536,7 @@ function safeErrorMessage(error) {
   const message = typeof error?.message === "string"
     ? error.message
     : "Provider request failed.";
-  return message
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
-    .replace(/((?:api[_-]?key|access[_-]?token|authorization|password|client[_-]?secret|credential|serpapi_key)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)/gi, "$1[redacted]")
-    .replace(/([?&](?:api[_-]?key|access[_-]?token|token)=)[^&\s]+/gi, "$1[redacted]")
-    .slice(0, 500);
+  return redactSecretText(message).slice(0, 500);
 }
 
 function safeText(value) {

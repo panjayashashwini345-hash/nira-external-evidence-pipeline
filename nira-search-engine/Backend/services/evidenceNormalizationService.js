@@ -1,4 +1,12 @@
 import { createHash } from "node:crypto";
+import { inspectUntrustedContent } from "./contentSafetyService.js";
+import {
+  assessPublicationAccess,
+  sanitizePublicationForStorage,
+} from "./publicationAccessService.js";
+import {
+  sanitizeUntrustedData,
+} from "./secretRedactionService.js";
 
 const COMPLETENESS_FIELDS = [
   "title",
@@ -13,12 +21,12 @@ const COMPLETENESS_FIELDS = [
   "publicationType",
   "keywords",
 ];
-const SECRET_KEY = /(?:api[_-]?key|access[_-]?token|authorization|password|client[_-]?secret|credential)/i;
-
 export function normalizeEvidenceRecord(record, options = {}) {
   if (!isRecord(record)) {
     return null;
   }
+  const contentSafety = inspectUntrustedContent(record);
+  record = sanitizePublicationForStorage(record);
 
   const sourceProvider = asText(
     options.sourceProvider || record.sourceProvider || record.provider,
@@ -80,6 +88,7 @@ export function normalizeEvidenceRecord(record, options = {}) {
     publisher,
     sourceUrl,
   });
+  const accessAssessment = assessPublicationAccess(record);
   const normalized = {
     recordId: null,
     title,
@@ -98,9 +107,16 @@ export function normalizeEvidenceRecord(record, options = {}) {
     sourceUrl,
     sourceRecordUrls,
     discoveredVia,
+    accessAssessment,
     metadataCompleteness: null,
     originalMetadata: normalizeOriginalMetadata(record, sourceProvider),
+    reviewState: "quarantined",
+    productionEligible: false,
   };
+  if (contentSafety.flagged) {
+    normalized.injection_flag = true;
+    normalized.contentSafety = contentSafety;
+  }
 
   normalized.recordId = createRecordId(normalized);
   normalized.metadataCompleteness = calculateMetadataCompleteness(normalized);
@@ -117,8 +133,12 @@ export function normalizeEvidenceRecords(records, options = {}) {
 export function deduplicateEvidenceRecords(records) {
   const unique = [];
   const identities = new Map();
+  const normalizedRecords = normalizeEvidenceRecords(records);
+  normalizedRecords.sort((left, right) =>
+    compareText(JSON.stringify(left), JSON.stringify(right))
+  );
 
-  for (const record of normalizeEvidenceRecords(records)) {
+  for (const record of normalizedRecords) {
     const keys = identityKeys(record);
     const existingIndex = keys
       .map((key) => identities.get(key))
@@ -138,7 +158,9 @@ export function deduplicateEvidenceRecords(records) {
     }
   }
 
-  return unique;
+  return unique.sort((left, right) =>
+    compareText(left.recordId || "", right.recordId || "")
+  );
 }
 
 /**
@@ -255,6 +277,10 @@ function mergeEvidenceRecord(existing, incoming) {
     existing.originalSource,
     incoming.originalSource,
   );
+  existing.accessAssessment = mergeAccessAssessments(
+    existing.accessAssessment,
+    incoming.accessAssessment,
+  );
   existing.recordId = createRecordId(existing);
 
   existing.authors = mergeAuthors(existing.authors, incoming.authors);
@@ -270,7 +296,42 @@ function mergeEvidenceRecord(existing, incoming) {
   existing.originalMetadata = uniqueOriginalMetadata(
     [...existing.originalMetadata, ...incoming.originalMetadata],
   );
+  if (incoming.injection_flag) {
+    existing.injection_flag = true;
+    existing.contentSafety = {
+      flagged: true,
+      findings: uniqueValues([
+        ...(existing.contentSafety?.findings || []),
+        ...(incoming.contentSafety?.findings || []),
+      ]),
+      scanComplete: existing.contentSafety?.scanComplete !== false &&
+        incoming.contentSafety?.scanComplete !== false,
+    };
+  }
   existing.metadataCompleteness = calculateMetadataCompleteness(existing);
+}
+
+function mergeAccessAssessments(existing, incoming) {
+  const assessments = [existing, incoming].filter(isRecord);
+  const statuses = assessments.map(({ status }) => status);
+  const status = statuses.includes("restricted")
+    ? "restricted"
+    : statuses.includes("open_access")
+      ? "open_access"
+      : statuses.includes("licensed")
+        ? "licensed"
+        : "unknown";
+  const license = assessments.find(({ license: value }) => hasValue(value))?.license || null;
+  const sourceUrl = assessments.find(({ sourceUrl: value }) => hasValue(value))?.sourceUrl || null;
+
+  return {
+    status,
+    license,
+    sourceUrl,
+    fullTextStorageAllowed: assessments.some((item) =>
+      item.fullTextStorageAllowed === true
+    ),
+  };
 }
 
 function mergeOriginalSource(existing, incoming) {
@@ -419,12 +480,17 @@ function normalizeOriginalSource(value, fallback) {
 
 function normalizeOriginalMetadata(record, sourceProvider) {
   if (Array.isArray(record.originalMetadata)) {
-    return uniqueOriginalMetadata(record.originalMetadata.map((item) => sanitizeMetadata(item)));
+    return uniqueOriginalMetadata(record.originalMetadata.map((item) => {
+      if (isRecord(item) && isRecord(item.metadata)) {
+        return sanitizePublicationForStorage(item);
+      }
+      return sanitizePublicationForStorage(item);
+    }));
   }
 
   return [{
     sourceProvider,
-    metadata: sanitizeMetadata(record),
+    metadata: sanitizePublicationForStorage(record),
   }];
 }
 
@@ -437,29 +503,13 @@ function uniqueOriginalMetadata(items) {
     }
     seen.add(key);
     return true;
-  });
+  }).sort((left, right) =>
+    compareText(JSON.stringify(left), JSON.stringify(right))
+  );
 }
 
 function sanitizeMetadata(value, seen = new WeakSet()) {
-  if (value === null || typeof value !== "object") {
-    return typeof value === "function" || typeof value === "undefined" ? null : value;
-  }
-  if (seen.has(value)) {
-    return null;
-  }
-  seen.add(value);
-
-  if (Array.isArray(value)) {
-    return value.map((item) => sanitizeMetadata(item, seen));
-  }
-
-  const sanitized = {};
-  for (const [key, nestedValue] of Object.entries(value)) {
-    if (!SECRET_KEY.test(key)) {
-      sanitized[key] = sanitizeMetadata(nestedValue, seen);
-    }
-  }
-  return sanitized;
+  return sanitizeUntrustedData(value, seen);
 }
 
 function pick(value, paths) {
@@ -519,6 +569,10 @@ function isRecord(value) {
 
 function uniqueValues(values) {
   return [...new Set(values.filter((value) => value !== null && value !== undefined && value !== ""))];
+}
+
+function compareText(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function normalizeName(value) {

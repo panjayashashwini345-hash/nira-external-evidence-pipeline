@@ -2,6 +2,7 @@ import { fetchCrossrefDetails } from "../providers/crossrefProvider.js";
 import { fetchEuropePmcDetails } from "../providers/europePmcProvider.js";
 import { fetchPubMedDetails } from "../providers/pubmedProvider.js";
 import { normalizeEvidenceRecord } from "./evidenceNormalizationService.js";
+import { redactSecretText } from "./secretRedactionService.js";
 
 const PROVIDERS = [
   { key: "pubmed", name: "PubMed" },
@@ -856,10 +857,7 @@ function safeErrorMessage(error) {
   const message = typeof error?.message === "string"
     ? error.message
     : "Provider request failed.";
-  return message
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
-    .replace(/((?:api[_-]?key|access[_-]?token|authorization|password|client[_-]?secret)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)/gi, "$1[redacted]")
-    .replace(/([?&](?:api[_-]?key|access[_-]?token|token)=)[^&\s]+/gi, "$1[redacted]");
+  return redactSecretText(message);
 }
 
 function isRecord(value) {

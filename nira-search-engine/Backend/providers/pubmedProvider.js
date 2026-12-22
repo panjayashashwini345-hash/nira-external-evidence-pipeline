@@ -1,52 +1,67 @@
 
 import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { requestProviderText } from "../services/providerContractService.js";
+import { sanitizeUntrustedData } from "../services/secretRedactionService.js";
+
 const BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
 
 class PubMedError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, details = {}) {
     super(message);
     this.name = "PubMedError";
     this.statusCode = statusCode;
+    this.errorCategory = details.errorCategory || null;
+    this.requestAttempts = details.requestAttempts || 0;
+    this.upstreamStatusCode = details.upstreamStatusCode ?? null;
   }
 }
 
 // Helper: Make NCBI API requests
-async function makePubMedRequest(endpoint, params) {
+async function makePubMedRequest(endpoint, params, requestOptions = {}) {
   const url = `${BASE_URL}/${endpoint}?${new URLSearchParams(params)}`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
   try {
-    const response = await fetch(url, {
-      method: "GET",
-      signal: controller.signal,
+    return await requestProviderText(url, {
+      timeoutMs: requestOptions.timeoutMs,
+      maxResponseBytes: requestOptions.maxResponseBytes,
+      retries: requestOptions.retries,
+      fetchImpl: requestOptions.fetchImpl,
+      headers: { Accept: "application/json, application/xml, text/xml" },
     });
-
-    if (!response.ok) {
-      throw new PubMedError(`PubMed request failed: HTTP ${response.status}`, 502);
-    }
-
-    return await response.text();
-
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new PubMedError("PubMed request timed out after 15 seconds.", 504);
+    if (error.errorCategory === "timeout") {
+      throw new PubMedError("PubMed request timed out after 15 seconds.", 504, {
+        errorCategory: error.errorCategory,
+        requestAttempts: error.requestAttempts,
+        upstreamStatusCode: error.statusCode,
+      });
     }
 
     if (error instanceof PubMedError) {
       throw error;
     }
 
-    throw new PubMedError("Unable to connect to PubMed.", 502);
-
-  } finally {
-    clearTimeout(timeout);
+    if (error.statusCode) {
+      throw new PubMedError(
+        `PubMed request failed: HTTP ${error.statusCode}`,
+        error.statusCode === 429 ? 429 : 502,
+        {
+          errorCategory: error.errorCategory,
+          requestAttempts: error.requestAttempts,
+          upstreamStatusCode: error.statusCode,
+        },
+      );
+    }
+    throw new PubMedError(error.message || "Unable to connect to PubMed.", 502, {
+      errorCategory: error.errorCategory,
+      requestAttempts: error.requestAttempts,
+      upstreamStatusCode: error.statusCode,
+    });
   }
 }
 
 // 1. Search PubMed publications (ESearch)
-export async function searchPubMed(query, maxResults = 10) {
+export async function searchPubMed(query, maxResults = 5, requestOptions = {}) {
   if (typeof query !== "string" || !query.trim()) {
     throw new PubMedError("A valid PubMed search query is required.", 400);
   }
@@ -59,8 +74,8 @@ export async function searchPubMed(query, maxResults = 10) {
     db: "pubmed",
     term: query.trim(),
     retmode: "json",
-    retmax: String(maxResults),
-  });
+    retmax: String(Math.min(maxResults, 5)),
+  }, requestOptions);
 
   let data;
   try {
@@ -85,7 +100,7 @@ export async function searchPubMed(query, maxResults = 10) {
 }
 
 // 2. Fetch publication details (EFetch)
-export async function fetchPubMedDetails(publicationIds) {
+export async function fetchPubMedDetails(publicationIds, requestOptions = {}) {
   if (!Array.isArray(publicationIds) || publicationIds.length === 0) {
     throw new PubMedError("At least one PubMed publication ID is required.", 400);
   }
@@ -101,7 +116,7 @@ export async function fetchPubMedDetails(publicationIds) {
     db: "pubmed",
     id: publicationIds.join(","),
     retmode: "xml",
-  });
+  }, requestOptions);
 
   const validation = XMLValidator.validate(xml);
   if (validation !== true) {
@@ -116,7 +131,7 @@ export async function fetchPubMedDetails(publicationIds) {
   });
   const parsed = parser.parse(xml);
 
-  if (parsed.ERROR || parsed.eFetchResult?.ERROR) {
+  if (!parsed.PubmedArticleSet || parsed.ERROR || parsed.eFetchResult?.ERROR) {
     throw new PubMedError("PubMed returned an error while fetching publication details.", 502);
   }
 
@@ -271,7 +286,7 @@ function normalizeArticle(record) {
   const keywords = keywordLists.flatMap((list) => textList(list.Keyword));
   const journal = article.Journal || {};
 
-  return {
+  return sanitizeUntrustedData({
     pmid: text(citation.PMID) || null,
     doi: getDoi(article, pubmedData),
     title: text(article.ArticleTitle) || null,
@@ -287,5 +302,5 @@ function normalizeArticle(record) {
     integrityRelations: normalizeIntegrityRelations(
       citation.CommentsCorrectionsList?.CommentsCorrections,
     ),
-  };
+  });
 }

@@ -1,7 +1,8 @@
-import { searchWeb } from "../services/searchService.js";
+import { searchIndiaDiscovery, searchWeb } from "../services/searchService.js";
 import { searchPubMed, fetchPubMedDetails } from "./pubmedProvider.js";
 import { searchEuropePmc } from "./europePmcProvider.js";
 import { searchCrossref } from "./crossrefProvider.js";
+import { redactSecretText, sanitizeUntrustedData } from "../services/secretRedactionService.js";
 
 const MAX_RESULTS = 50;
 const MAX_QUERY_LENGTH = 180;
@@ -57,7 +58,7 @@ class IndianDermatologyError extends Error {
   }
 }
 
-export async function searchIndianDermatology(query, limit = 10) {
+export async function searchIndianDermatology(query, limit = 10, requestOptions = {}) {
   if (typeof query !== "string" || !query.trim()) {
     throw new IndianDermatologyError("A valid dermatology search query is required.", 400);
   }
@@ -83,9 +84,9 @@ export async function searchIndianDermatology(query, limit = 10) {
     {
       name: "PubMed",
       run: async () => {
-        const search = await searchPubMed(pubmedQuery, limit);
+        const search = await searchPubMed(pubmedQuery, limit, requestOptions);
         const details = search.publicationIds.length
-          ? await fetchPubMedDetails(search.publicationIds)
+          ? await fetchPubMedDetails(search.publicationIds, requestOptions)
           : { articles: [] };
         return {
           totalFound: search.totalFound,
@@ -98,7 +99,7 @@ export async function searchIndianDermatology(query, limit = 10) {
     {
       name: "Europe PMC",
       run: async () => {
-        const search = await searchEuropePmc(europePmcQuery, limit);
+        const search = await searchEuropePmc(europePmcQuery, limit, requestOptions);
         return {
           totalFound: search.totalFound,
           articles: search.articles.map((article) =>
@@ -110,7 +111,11 @@ export async function searchIndianDermatology(query, limit = 10) {
     {
       name: "Crossref",
       run: async () => {
-        const search = await searchCrossref(cleanQuery, Math.min(limit * 2, MAX_RESULTS));
+        const search = await searchCrossref(
+          cleanQuery,
+          Math.min(limit * 2, MAX_RESULTS),
+          requestOptions,
+        );
         const articles = search.articles
           .filter((article) => findJournalSource(article.journal))
           .map((article) =>
@@ -122,7 +127,7 @@ export async function searchIndianDermatology(query, limit = 10) {
     {
       name: "SerpApi",
       run: async () => {
-        const results = await searchWeb(siteQuery);
+        const results = await searchWeb(siteQuery, requestOptions);
         const articles = results
           .map((result) => normalizeWebResult(result))
           .filter(Boolean);
@@ -142,7 +147,10 @@ export async function searchIndianDermatology(query, limit = 10) {
   settled.forEach((result, index) => {
     const sourceName = sourceTasks[index].name;
     if (result.status === "rejected") {
-      sourceErrors.push({ source: sourceName, message: result.reason.message });
+      sourceErrors.push({
+        source: sourceName,
+        message: redactSecretText(result.reason?.message || "Provider request failed."),
+      });
       return;
     }
 
@@ -186,6 +194,36 @@ export async function searchIndianDermatology(query, limit = 10) {
   };
 }
 
+export async function searchIndianDermatologyCase(caseId, options = {}) {
+  const result = await searchIndiaDiscovery(caseId, options);
+  return {
+    provider: "NIRA Indian Dermatology Source Discovery",
+    sourceProvider: "SerpApi India discovery",
+    caseId: result.caseId,
+    query: result.query,
+    status: result.status,
+    reason: result.reason || null,
+    totalFound: result.totalFound,
+    returned: result.results.length,
+    articles: result.results.map((item) => ({
+      title: item.title || null,
+      doi: null,
+      pmid: null,
+      pmcid: null,
+      journal: null,
+      publicationDate: null,
+      abstract: null,
+      authors: [],
+      sourceUrl: item.link || null,
+      originalSource: item.link || null,
+      discoveredVia: ["SerpApi India discovery"],
+      populationRelevance: assessPopulationRelevance(item.title),
+      recordKind: "discovery_only",
+      evidenceEligible: false,
+    })),
+  };
+}
+
 function interleaveGroups(groups) {
   const results = [];
   const maxLength = Math.max(0, ...groups.map((group) => group.length));
@@ -206,14 +244,16 @@ function normalizeIndexedArticle(article, discoveredVia, recordUrl) {
   const source = findJournalSource(journal);
   const doi = article.doi || null;
   const sourceUrl = doi ? `https://doi.org/${doi}` : recordUrl || null;
+  const abstract = normalizeAbstract(article.abstract);
 
-  return {
+  return sanitizeUntrustedData({
     title: article.title || null,
     authors: normalizeAuthors(article.authors),
     journal,
     doi,
     publicationDate: article.publicationDate || null,
-    abstract: normalizeAbstract(article.abstract),
+    abstract,
+    populationRelevance: assessPopulationRelevance(article.title, abstract),
     sourceUrl,
     originalSource: {
       journal: source?.name || journal,
@@ -222,7 +262,7 @@ function normalizeIndexedArticle(article, discoveredVia, recordUrl) {
     },
     discoveredVia: [discoveredVia],
     sourceRecordUrls: recordUrl ? [recordUrl] : [],
-  };
+  });
 }
 
 function normalizeWebResult(result) {
@@ -231,7 +271,7 @@ function normalizeWebResult(result) {
     return null;
   }
 
-  return {
+  return sanitizeUntrustedData({
     title: result.title || null,
     authors: [],
     journal: source.name,
@@ -246,7 +286,10 @@ function normalizeWebResult(result) {
     },
     discoveredVia: ["SerpApi"],
     sourceRecordUrls: result.link ? [result.link] : [],
-  };
+    populationRelevance: assessPopulationRelevance(result.title),
+    recordKind: "discovery_only",
+    evidenceEligible: false,
+  });
 }
 
 function normalizeAuthors(authors) {
@@ -268,12 +311,53 @@ function normalizeAbstract(abstract) {
   if (!Array.isArray(abstract)) {
     return [];
   }
-
   return abstract.map((section) => ({
     label: section.label || null,
     nlmCategory: section.nlmCategory || null,
     text: section.text || "",
   })).filter((section) => section.text);
+}
+
+function assessPopulationRelevance(title, abstract = []) {
+  const titleMatch = matchIndianPopulation(title);
+  if (titleMatch) {
+    return {
+      status: "explicit_population_reference",
+      basis: "title",
+      evidence: titleMatch,
+      caveat: "A metadata reference is not independently verified study-population evidence.",
+    };
+  }
+
+  const abstractText = Array.isArray(abstract)
+    ? abstract.map((section) => section.text).filter(Boolean).join(" ")
+    : "";
+  const abstractMatch = matchIndianPopulation(abstractText);
+  if (abstractMatch) {
+    return {
+      status: "explicit_population_reference",
+      basis: "abstract",
+      evidence: abstractMatch,
+      caveat: "The abstract explicitly mentions a population; study eligibility still requires review.",
+    };
+  }
+
+  return {
+    status: "not_assessable",
+    basis: null,
+    evidence: null,
+    caveat: "Journal names and search snippets do not establish population relevance.",
+  };
+}
+
+function matchIndianPopulation(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const match = value.match(
+    /\b(?:Indian\s+(?:patients|participants|adults|children|women|men|population)|(?:patients|participants|adults|children)\s+in\s+India|study\s+population\s+(?:in|from)\s+India)\b/i,
+  );
+  return match?.[0] || null;
 }
 
 function pubmedRecordUrl(pmid) {

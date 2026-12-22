@@ -1,0 +1,82 @@
+[
+  {
+    "case_id": "C01",
+    "query": "niacinamide salicylic acid acne tolerability clinical study",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "niacinamide salicylic acid acne tolerability clinical study (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  },
+  {
+    "case_id": "C02",
+    "query": "ceramide moisturizer skin barrier irritation clinical trial",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "ceramide moisturizer skin barrier irritation clinical trial (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  },
+  {
+    "case_id": "C03",
+    "query": "acne post inflammatory hyperpigmentation India azelaic acid study",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "acne post inflammatory hyperpigmentation India azelaic acid study (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  },
+  {
+    "case_id": "C04",
+    "query": "topical retinoids pregnancy dermatology guideline safety",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "topical retinoids pregnancy dermatology guideline safety (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  },
+  {
+    "case_id": "C05",
+    "query": "cosmetic product ingredient list official manufacturer",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "cosmetic product ingredient list official manufacturer (site:ijdvl.com OR site:iadvl.org)",
+    "execute": false
+  },
+  {
+    "case_id": "C06",
+    "query": null,
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": null,
+    "execute": false
+  },
+  {
+    "case_id": "C07",
+    "query": "photoprotection visible light pigmentation skin of colour clinical study",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "photoprotection visible light pigmentation skin of colour clinical study (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  },
+  {
+    "case_id": "C08",
+    "query": "dandruff seborrheic dermatitis scalp systematic review India",
+    "engines": [
+      "google",
+      "google_scholar"
+    ],
+    "india_query": "dandruff seborrheic dermatitis scalp systematic review India (site:ijdvl.com OR site:iadvl.org)",
+    "execute": true
+  }
+]

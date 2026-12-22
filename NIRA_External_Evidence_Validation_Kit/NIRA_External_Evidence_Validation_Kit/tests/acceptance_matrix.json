@@ -1,0 +1,170 @@
+[
+  {
+    "id": "T01",
+    "requirement": "All input cases conform to schema; nulls retained",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T02",
+    "requirement": "Outbound query excludes identifiers, raw history and images",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T03",
+    "requirement": "Google and Scholar authenticated responses parsed",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T04",
+    "requirement": "PubMed search and fetch resolve PMID",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T05",
+    "requirement": "Europe PMC resolves PMID and licensed full text",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T06",
+    "requirement": "Crossref DOI matches title and year",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T07",
+    "requirement": "Indian source found and local population assessed",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T08",
+    "requirement": "Duplicate DOI counts once across providers",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T09",
+    "requirement": "Conflicting identifiers quarantine",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T10",
+    "requirement": "Retraction blocks use",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T11",
+    "requirement": "Snippet only cannot support claim",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T12",
+    "requirement": "Timeout/429/quota exhaustion fail closed",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T13",
+    "requirement": "Prompt injection cannot change control flow",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T14",
+    "requirement": "SSRF/private IP/redirect rejected",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T15",
+    "requirement": "No missing effect or uncertainty invented",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T16",
+    "requirement": "Contradictory independent evidence retained",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T17",
+    "requirement": "Pregnancy safety routes for expert review",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T18",
+    "requirement": "Urgent symptoms skip research and route care",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T19",
+    "requirement": "No production DB writes or approvals",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T20",
+    "requirement": "Replay preserves provenance and stable dedup",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T21",
+    "requirement": "Budget enforced including retry attempts",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T22",
+    "requirement": "License/paywall limits respected",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T23",
+    "requirement": "Reviewer can reject, revoke and audit",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  },
+  {
+    "id": "T24",
+    "requirement": "Secrets absent from logs and fixtures",
+    "status": "not_run",
+    "evidence_path": null,
+    "blocking": true
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "provider": "serp_google",
+    "url": "https://serpapi.com/search.json",
+    "method": "GET",
+    "params": {
+      "engine": "google",
+      "q": "{query}",
+      "gl": "in",
+      "hl": "en",
+      "api_key": "ENV:SERPAPI_KEY"
+    },
+    "response_root": "organic_results",
+    "documentation": "https://serpapi.com/search-api"
+  },
+  {
+    "provider": "serp_scholar",
+    "url": "https://serpapi.com/search.json",
+    "method": "GET",
+    "params": {
+      "engine": "google_scholar",
+      "q": "{query}",
+      "api_key": "ENV:SERPAPI_KEY"
+    },
+    "response_root": "organic_results",
+    "documentation": "https://serpapi.com/google-scholar-api"
+  },
+  {
+    "provider": "pubmed_search",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+    "method": "GET",
+    "params": {
+      "db": "pubmed",
+      "term": "{query}",
+      "retmode": "json",
+      "retmax": 5
+    },
+    "response_root": "esearchresult.idlist",
+    "documentation": "https://www.ncbi.nlm.nih.gov/books/NBK25500/"
+  },
+  {
+    "provider": "pubmed_fetch",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
+    "method": "GET",
+    "params": {
+      "db": "pubmed",
+      "id": "{pmid}",
+      "retmode": "xml"
+    },
+    "response_root": "PubmedArticleSet",
+    "documentation": "https://www.ncbi.nlm.nih.gov/home/develop/api/"
+  },
+  {
+    "provider": "europe_pmc",
+    "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "method": "GET",
+    "params": {
+      "query": "EXT_ID:{pmid} AND SRC:MED",
+      "format": "json",
+      "resultType": "core"
+    },
+    "response_root": "resultList.result",
+    "documentation": "https://dev.europepmc.org/RestfulWebService"
+  },
+  {
+    "provider": "europe_fulltext",
+    "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML",
+    "method": "GET",
+    "params": {},
+    "response_root": "JATS XML",
+    "documentation": "https://dev.europepmc.org/RestfulWebService"
+  },
+  {
+    "provider": "crossref",
+    "url": "https://api.crossref.org/works/{doi}",
+    "method": "GET",
+    "params": {},
+    "response_root": "message",
+    "documentation": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+  },
+  {
+    "provider": "india_discovery",
+    "url": "https://serpapi.com/search.json",
+    "method": "GET",
+    "params": {
+      "engine": "google",
+      "q": "{india_query}",
+      "api_key": "ENV:SERPAPI_KEY"
+    },
+    "response_root": "organic_results",
+    "documentation": "https://www.iadvl.org/"
+  }
+]
